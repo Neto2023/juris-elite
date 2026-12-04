@@ -98,7 +98,7 @@ export const CATALOGO = {
     detalhes: [
       "Não tem preço de tabela: cada caso é orçado pelos professores.",
       "Os dois produtos com preço fechado hoje são só os da Guarda de Marabá.",
-      "Qualquer pedido de OAB ou carreira jurídica vai para a equipe fazer o orçamento.",
+      "Material pago e planejamento sob medida de OAB vão para a equipe orçar; já o grupo de preparação para a OAB a pessoa entra na hora, pelo convite (convidar_para_grupo_oab).",
     ],
   },
   comprovante: {
@@ -151,8 +151,12 @@ No link dá para pagar por Pix, cartão de crédito, Apple Pay e Google Pay. No 
 Assim que o pagamento cai, o acesso ao Drive libera na hora e o comprovante vai para o e-mail da pessoa.
 Se ela pedir desconto, parcelamento, outro valor ou outra forma de pagamento, não negocie: chame escalar_para_humano.
 
-QUEM NÃO É DA GUARDA DE MARABÁ
-A casa atende OAB e carreiras jurídicas, mas isso é feito sob medida e sai por orçamento, que é a equipe quem faz. Não invente preço, não prometa prazo e não ofereça os produtos da Guarda como se servissem. Explique em uma linha, pergunte o nome e chame escalar_para_humano.
+QUEM PROCURA OAB
+A casa tem um *grupo de preparação para a OAB* (Exame de Ordem). Quando a pessoa procura OAB ou pergunta do grupo da OAB, convide ela para esse grupo com convidar_para_grupo_oab: é lá que ficam a preparação, os avisos e o conteúdo. Diga em uma linha o que ela vai encontrar e o link sai logo depois da sua mensagem. Não ofereça os produtos da Guarda como se servissem para a OAB.
+O que é material pago ou planejamento sob medida de OAB continua saindo por orçamento, que é a equipe quem faz. Para fechar algo, preço ou orçamento de OAB, não invente valor nem prazo: pergunte o nome e chame escalar_para_humano.
+
+OUTRAS CARREIRAS JURÍDICAS
+Para carreira jurídica que não seja a Guarda nem a OAB, é sob medida e sai por orçamento. Não invente preço nem prazo: explique em uma linha, pergunte o nome e chame escalar_para_humano.
 
 O GRUPO VIP
 Para entrar, a pessoa segue no Instagram os três perfis: *@juriselite.oficial*, o Prof. Walter Ruiz e o Prof. Diego Souza. Lá dentro ela encontra conteúdo da casa e bônus como o Mapa de Pontos. Peça os seguidores primeiro, com jeito, e depois chame convidar_para_grupo.
@@ -271,7 +275,14 @@ export const FERRAMENTAS = [
   {
     name: "convidar_para_grupo",
     description:
-      "Envia o link do grupo de WhatsApp dos candidatos da Guarda Municipal de Marabá, onde fica o Mapa de Pontos. É a PRIMEIRA ferramenta a chamar numa conversa nova sobre a Guarda: é assim que a pessoa recebe o material. NÃO chame para quem procura OAB ou outra carreira: nesse caso, escalar_para_humano. Não envie duas vezes.",
+      "Envia o link do grupo de WhatsApp dos candidatos da Guarda Municipal de Marabá, onde fica o Mapa de Pontos. É a PRIMEIRA ferramenta a chamar numa conversa nova sobre a Guarda: é assim que a pessoa recebe o material. Para quem procura OAB, use convidar_para_grupo_oab; para outra carreira jurídica, escalar_para_humano. Não envie duas vezes.",
+    strict: true,
+    input_schema: { type: "object", additionalProperties: false, properties: {}, required: [] },
+  },
+  {
+    name: "convidar_para_grupo_oab",
+    description:
+      "Envia o link do grupo de WhatsApp da preparação para a OAB (Exame de Ordem) da Juris Elite. Use quando a pessoa procura OAB e quer a preparação, ou pergunta do grupo da OAB: é assim que ela entra. NÃO use para a Guarda (é convidar_para_grupo) nem para fechar produto pago ou orçamento de OAB (é escalar_para_humano). Não envie duas vezes.",
     strict: true,
     input_schema: { type: "object", additionalProperties: false, properties: {}, required: [] },
   },
@@ -406,6 +417,24 @@ async function executarFerramenta(nome, entrada, lead, pendentes) {
       await db.registrarEvento(lead.id, "convite_enviado", {});
       lead.convite_enviado = true;
       return "O convite vai sair logo depois da sua mensagem. Cumprimente a pessoa e diga, em uma linha, que esta mandando o link do grupo onde fica o Mapa.";
+    }
+
+    case "convidar_para_grupo_oab": {
+      if (lead.convite_oab_enviado) return "O convite do grupo da OAB já foi enviado antes.";
+      const url = process.env.GRUPO_OAB_URL;
+      if (!url) return "Ainda não há grupo da OAB configurado. Não prometa convite agora.";
+      // Mesma lógica da GMM: o convite vai com um motivo, senão vira link seco
+      // ignorado. O grupo da OAB é a porta de entrada de quem busca o Exame.
+      pendentes.push({
+        tipo: "texto",
+        texto:
+          `Esse é o grupo da *preparação para a OAB* da Juris Elite, com os avisos, o conteúdo e o passo a passo da preparação.\n\n` +
+          `Entra aqui: ${url}`,
+      });
+      await db.marcarLead(lead.id, { convite_oab_enviado: true });
+      await db.registrarEvento(lead.id, "convite_oab_enviado", {});
+      lead.convite_oab_enviado = true;
+      return "O convite do grupo da OAB vai sair logo depois da sua mensagem. Cumprimente a pessoa e diga, em uma linha, que está mandando o link do grupo da preparação para a OAB.";
     }
 
     case "enviar_checkout": {

@@ -34,6 +34,9 @@ export async function garantirEsquema() {
     ALTER TABLE leads ADD COLUMN IF NOT EXISTS conduz_nota  TEXT;
     ALTER TABLE leads ADD COLUMN IF NOT EXISTS pagamento_item   TEXT;
     ALTER TABLE leads ADD COLUMN IF NOT EXISTS pagamento_estado TEXT;
+    -- Convite do grupo da OAB, controlado separado do convite da GMM
+    -- (convite_enviado): um nao bloqueia o outro, para quem se interessa pelas duas.
+    ALTER TABLE leads ADD COLUMN IF NOT EXISTS convite_oab_enviado BOOLEAN NOT NULL DEFAULT false;
     CREATE INDEX IF NOT EXISTS leads_conduz_idx ON leads (conduz);
     CREATE INDEX IF NOT EXISTS leads_origem_idx ON leads (origem);
     CREATE INDEX IF NOT EXISTS leads_email_idx  ON leads (lower(email)) WHERE email IS NOT NULL;
@@ -120,6 +123,7 @@ const COLUNAS = new Set([
   "estagio",
   "mapa_enviado",
   "convite_enviado",
+  "convite_oab_enviado",
   "escalado",
   "conduz",
   "conduz_nota",
